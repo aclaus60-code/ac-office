@@ -131,8 +131,8 @@ const LG = AC.LG = {
     await K.load(); const direkt = await AC.OL.nutzen(), inOutlook = lg.outlook && !lg.outlookGeloescht;
     const r = await AC.dialog('Lehrgang löschen?', `<p><b>${U.esc(lg.id)} · ${U.esc(lg.titel)}</b><br><span class="small muted">${LG.zeitraum(lg)} · ${lg.teilnehmer.length} Teilnehmende</span></p>
       <p class="small">Gelöscht werden die Lehrgangsdatei und der Ordner <b>lehrgaenge\\${U.esc(lg.id)}</b> mit Listen, Bescheinigungen und Anlagen. Das lässt sich nicht rückgängig machen.</p>
-      ${inOutlook && AC.mobil ? '<p class="hint small">Der Outlook-Termin bleibt bestehen. Damit er mit entfernt wird, den Lehrgang am Laptop löschen – oder hier auf „abgesagt“ setzen und am Laptop abgleichen.</p>' : ''}
-      ${inOutlook && !AC.mobil ? `<label class="row small" style="gap:8px"><input type="checkbox" id="lgDelOl" checked> auch aus dem Outlook-Kalender ${direkt ? 'löschen' : 'entfernen (ohne Kalenderdienst: als „ABGESAGT“ markieren)'}</label>` : ''}
+      ${inOutlook && AC.mobil && !direkt ? '<p class="hint small">Der Outlook-Termin bleibt bestehen. Damit er mit entfernt wird, den Lehrgang am Laptop löschen – oder hier auf „abgesagt“ setzen und am Laptop abgleichen.</p>' : ''}
+      ${inOutlook && (!AC.mobil || direkt) ? `<label class="row small" style="gap:8px"><input type="checkbox" id="lgDelOl" checked> auch aus dem Outlook-Kalender ${direkt ? 'löschen' : 'entfernen (ohne Kalenderdienst: als „ABGESAGT“ markieren)'}</label>` : ''}
       ${lg.rechnungNr ? `<p class="hint small">Die Rechnung ${U.esc(lg.rechnungNr)} bleibt erhalten (Aufbewahrungspflicht, § 147 AO).</p>` : ''}`,
       [['Abbrechen', null, 'light'], ['Endgültig löschen', 'ok', 'red']], 'small');
     if (r !== 'ok') return false;

@@ -54,7 +54,8 @@ AC.views.start = async (v) => {
 };
 
 /* ---------- Programmstart ---------- */
-document.getElementById('sideLogo').src = ACA.img.logoBand;
-document.querySelectorAll('#nav button').forEach(b => b.onclick = () => AC.go(b.dataset.go));
-window.addEventListener('beforeunload', () => {});
-AC.go('connect');
+if (!AC.MS_FENSTER) {   // im Microsoft-Anmeldefenster nicht starten
+  document.getElementById('sideLogo').src = ACA.img.logoBand;
+  document.querySelectorAll('#nav button').forEach(b => b.onclick = () => AC.go(b.dataset.go));
+  AC.go('connect');
+}

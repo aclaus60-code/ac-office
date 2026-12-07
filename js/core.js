@@ -120,6 +120,7 @@ AC.DEFAULTS = {
     angebot: 1, angebotJahr: new Date().getFullYear(), lehrgang: 1, lehrgangJahr: new Date().getFullYear(), ausgabe: 1, ausgabeJahr: new Date().getFullYear() },
   angebotGueltig: 30, letzteSicherung: '', sicherungIntervall: 7,
   ohneUnterschrift: true, ohneUnterschriftBescheinigung: true,
+  microsoft: { clientId: '' },
   zahlungsziel: 14,
   katalog: [
     { gruppe: 'Lehrgang', bez: 'Lehrgang – Unterrichtseinheit (45 Min.)', text: 'Lehrgangsthema: ', einheit: 'UE', preis: 0 },

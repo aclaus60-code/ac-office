@@ -62,7 +62,7 @@ AC.ICS = {
     a.href = url; a.download = name.replace(/[\\/:*?"<>|]+/g, '-') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     AC.toast(abgesagt ? 'Absage erstellt – öffnen: Outlook markiert den Termin als „ABGESAGT“. Löschen dann in Outlook (bei Serien „Serie löschen“).' : 'Kalenderdatei erstellt – in der Download-Leiste „Öffnen“ klicken, Outlook übernimmt den Termin.'); },
   async senden(e, abgesagt) {
-    if (AC.mobil) { AC.ICS.nurLaptop(); return false; }
+    if (AC.mobil && !await AC.OL.nutzen()) { AC.ICS.nurLaptop(); return false; }
     if (await AC.OL.nutzen()) { const r = await AC.OL.auftrag([AC.OL.aktion(e, !!abgesagt)], e.titel);
       AC.toast((r.ok ? (abgesagt ? '✓ In Outlook gelöscht: ' : '✓ In Outlook eingetragen: ') : 'Outlook: ') + (r.ok ? e.titel : AC.OL.meldung(r)), !r.ok); return r.ok; }
     const x = Object.assign({}, e, { abgesagt: abgesagt || false }); if (!abgesagt && x.anlagen && x.anlagen.length) await AC.ICS.anhaengen(x);
@@ -87,9 +87,9 @@ AC.ICS = {
   markiere(lg, e, abgesagt, direkt) { lg.outlook = true; lg.outlookAm = new Date().toISOString(); if (abgesagt) { lg.outlookAbgesagt = true; lg.outlookAbsage2 = true; if (direkt) lg.outlookGeloescht = true; delete lg.outlookHash; } else { lg.outlookAbgesagt = false; lg.outlookGeloescht = false; lg.outlookHash = AC.ICS._hash(e); } },
   /* Alle Lehrgänge nach Status mit Outlook abgleichen:
      geplant / läuft → eintragen bzw. aktualisieren (nur wenn neu oder geändert) · abgesagt → als ABGESAGT markieren · abgeschlossen → unverändert (Nachweis) */
-  nurLaptop() { AC.toast('Outlook-Abgleich läuft über den Laptop – dort „🔄 Mit Outlook abgleichen“ antippen. Änderungen vom Handy sind nach dem Sync automatisch dabei.'); },
+  nurLaptop() { AC.toast('Für den Outlook-Kalender am Handy: Einstellungen → Outlook-Kalender → „Bei Microsoft anmelden“.', true); },
   async abgleich() {
-    if (AC.mobil) { AC.ICS.nurLaptop(); return false; }
+    if (AC.mobil && !await AC.OL.nutzen()) { AC.ICS.nurLaptop(); return false; }
     await AC.K.load(); const direkt = await AC.OL.nutzen(), all = await AC.LG.loadAll(), neu = [], upd = [], del = [], ok = [], fertig = [];
     for (const lg of all) {
       if (lg.status === 'geplant' || lg.status === 'läuft') { const e = AC.ICS.lehrgang(lg); if (!e) continue;
@@ -104,7 +104,7 @@ AC.ICS = {
       <p><b>Aktualisieren – geändert seit dem letzten Abgleich (${upd.length})</b></p>${li(upd)}
       <p><b>Abgesagt – ${direkt ? 'wird aus Outlook gelöscht' : 'wird in Outlook als „ABGESAGT“ markiert'} (${del.length})</b></p>${li(del)}
       <p class="small muted">Unverändert: ${ok.length} · Abgeschlossen (bleibt als Nachweis im Kalender): ${fertig.length}</p>
-      ${direkt ? '<p class="small">● <b>Outlook direkt verbunden</b> – der Kalenderdienst trägt alles in einem Durchgang ein, ändert und löscht.</p>' : ''}
+      ${direkt ? `<p class="small">● <b>Outlook direkt verbunden</b> (${AC.OL.weg() === 'ms' ? 'Microsoft-Konto' : 'Kalenderdienst'}) – alles wird in einem Durchgang eingetragen, geändert und gelöscht.</p>` : ''}
       ${del.length && !direkt ? '<p class="hint small">Outlook löscht Termine nicht über eine geöffnete Datei. Abgesagte Lehrgänge werden deshalb mit „ABGESAGT“ im Titel und als „frei“ überschrieben – löschen kannst du sie dann in Outlook mit „Serie löschen“.</p>' : ''}
       ${n && !direkt ? `<p class="small">Die App erstellt <b>${n} Kalenderdatei${n === 1 ? '' : 'en'}</b> – je Lehrgang eine. Edge fragt beim ersten Mal, ob mehrere Downloads erlaubt sind → „Zulassen“.</p>` : '<p>Alles ist auf dem aktuellen Stand. 👍</p>'}`,
       n ? [['Abbrechen', null, 'light'], [direkt ? `${n} Änderung${n === 1 ? '' : 'en'} in Outlook übernehmen` : `${n} Datei${n === 1 ? '' : 'en'} erstellen`, 'ok']] : [['Schließen', null]], 'small');

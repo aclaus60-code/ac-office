@@ -14,9 +14,12 @@ const OL = AC.OL = {
     const alter = s && s.zeit ? (Date.now() - Date.parse(s.zeit)) / 1000 : Infinity;
     return { aktiv: alter < 20, s, alter };
   },
-  async nutzen() { if (AC.mobil) return false; return OL.modus() !== 'ics' && (await OL.status()).aktiv; },
+  /* Microsoft-Konto (geht überall) vor Kalenderdienst (nur PC mit klassischem Outlook) */
+  weg: () => AC.MS && AC.MS.bereit() ? 'ms' : 'dienst',
+  async nutzen() { if (OL.modus() !== 'ics' && OL.weg() === 'ms') return true; if (AC.mobil) return false; return OL.modus() !== 'ics' && (await OL.status()).aktiv; },
   /* Auftrag schreiben und auf das Ergebnis warten */
   async auftrag(aktionen, titel) {
+    if (OL.weg() === 'ms') return AC.MS.auftrag(aktionen, titel);
     const id = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14) + '-' + U.uid().slice(0, 4);
     await FS.writeJSON(`outlook/auftrag_${id}.json`, { id, erstellt: new Date().toISOString(), aktionen });
     AC.toast(`${titel || 'Outlook'}: Auftrag an den Kalenderdienst übergeben …`);
@@ -39,11 +42,14 @@ const OL = AC.OL = {
   meldung(r) { const f = (r.ergebnisse || []).filter(x => !x.ok);
     return f.length ? f.map(x => x.meldung).join(' · ') : (r.ergebnisse || []).map(x => x.meldung).join(' · '); },
   /* Statusanzeige (für Kopfzeilen) */
-  async chip() { if (AC.mobil) return '<span class="ol-chip" title="Der Outlook-Abgleich läuft über den Laptop">📱 Outlook: über Laptop</span>';
+  async chip() { if (OL.modus() !== 'ics' && OL.weg() === 'ms') return `<span class="ol-chip on" title="Termine werden über das Microsoft-Konto direkt im Outlook-Kalender angelegt, geändert und gelöscht">● Outlook direkt (Microsoft)</span>`;
+    if (AC.mobil) return '<span class="ol-chip" title="Unter Einstellungen mit Microsoft verbinden">○ Outlook: nicht verbunden</span>';
     if (OL.modus() === 'ics') return '<span class="ol-chip">Outlook: Kalenderdateien</span>';
     const st = await OL.status(); return st.aktiv ? '<span class="ol-chip on" title="Termine werden direkt in Outlook angelegt, geändert und gelöscht">● Outlook direkt verbunden</span>'
       : '<span class="ol-chip" title="Kalenderdienst läuft nicht – es werden Kalenderdateien (.ics) erstellt">○ Outlook: Kalenderdateien</span>'; },
   async test() {
+    if (OL.weg() === 'ms') { const r = await AC.MS.auftrag([{ art: 'test' }], 'Verbindungstest');
+      return AC.dialog('Outlook-Verbindung', r.ok ? `<p>✓ <b>Verbindung steht.</b></p><p class="small">${U.esc(OL.meldung(r))}</p>` : `<p class="hint">${U.esc(OL.meldung(r))}</p>`, [['OK', 'ok']], 'small'); }
     const st = await OL.status();
     if (!st.aktiv) return AC.dialog('Outlook-Verbindung', `<p>Der <b>Kalenderdienst läuft nicht</b>${st.s ? ` (letztes Lebenszeichen vor ${Math.round(st.alter / 60)} Min.)` : ''}.</p>
       <p class="small">Im App-Ordner <b>AC-Office\\outlook-dienst</b> doppelt auf <b>„Kalenderdienst starten.cmd“</b> klicken – und für den Dauerbetrieb einmal auf <b>„Autostart einrichten.cmd“</b>. Danach hier erneut testen.</p>`, [['OK', 'ok']], 'small');
