@@ -20,14 +20,16 @@ const LD = AC.LD = {
       { key: 'bsh', name: 'Brandschutzhelfer (Theorie)', ue: 2, quelle: 'DGUV', art: 'Unterweisung', titel: 'Ausbildung Brandschutzhelfer',
         beleg: 'DGUV Information 205-023: Theorie mindestens 2 UE, dazu praktische Übung mit Feuerlöschern (Dauer im Angebot ergänzen).' },
       { key: 'sachkunde', name: 'Vorbereitung Sachkundeprüfung', ue: sk, quelle: 'eigene Planung', art: 'Prüfungsvorbereitung § 34a GewO', titel: 'Vorbereitung Sachkundeprüfung § 34a GewO',
-        beleg: `Keine gesetzliche Mindestdauer. ${sk} UE = deine Verteilung im Lehrgangsplan (Bereich „Unterricht“).` }
+        beleg: `Keine gesetzliche Mindestdauer. ${sk} UE = deine Verteilung im Lehrgangsplan (Bereich „Unterricht“).`, kunde: '' }
     ];
+    /* beleg = interner Hinweis, nur in der Oberfläche sichtbar.
+       kunde = Zusatz im Positionstext des Angebots (fehlt er, gilt die Quelle vor dem ersten Doppelpunkt). */
   },
   vorgabe: key => LD.VORGABEN.find(v => v.key === key),
   chips(aktiv, attr) {
     return `<div class="small" style="margin:2px 0"><b>Vorgabe Unterrichtseinheiten</b> <span class="muted">(anklicken = Menge übernehmen)</span></div>
       <div class="chips">${LD.VORGABEN.map(v => `<button class="chip${aktiv === v.key ? ' on' : ''}" ${attr}="${v.key}" title="${U.esc(v.beleg)}" style="${aktiv === v.key ? 'outline:2px solid currentColor;' : ''}">${U.esc(v.name)} · <b>${v.ue} UE</b> <span class="muted">(${U.esc(v.quelle)})</span></button>`).join('')}</div>
-      ${aktiv && LD.vorgabe(aktiv) ? `<p class="small muted" style="margin:2px 0 8px">${U.esc(LD.vorgabe(aktiv).beleg)}</p>` : ''}`;
+      ${aktiv && LD.vorgabe(aktiv) ? `<p class="small muted" style="margin:2px 0 8px"><b>Hinweis nur für dich:</b> ${U.esc(LD.vorgabe(aktiv).beleg)}</p>` : ''}`;
   },
   isUE: p => /^\s*UE\s*$/i.test(p.einheit || ''),
   summeUE: r => (r.positionen || []).filter(LD.isUE).reduce((s, p) => s + U.num(p.menge), 0),
@@ -36,7 +38,8 @@ const LD = AC.LD = {
   angebotChips: a => `<div style="margin-bottom:10px">${LD.chips(a.ueVorgabe, 'data-ldv')}</div>`,
   angebotAnwenden(a, key) {
     const v = LD.vorgabe(key); if (!v) return; const ue = (a.positionen || []).filter(LD.isUE);
-    const txt = `${v.name}: ${v.ue} UE à 45 Min. – ${v.beleg.split(':')[0]}`;
+    const zusatz = 'kunde' in v ? v.kunde : v.beleg.split(':')[0];
+    const txt = `${v.name}: ${v.ue} UE à 45 Min.${zusatz ? ' – ' + zusatz : ''}`;
     if (!ue.length) { const k = AC.settings.katalog.find(x => LD.isUE(x)) || { bez: 'Lehrgang – Unterrichtseinheit (45 Min.)', einheit: 'UE', preis: 0 };
       a.positionen.push({ bez: k.bez, text: txt, menge: v.ue, einheit: 'UE', preis: k.preis }); }
     else { ue[0].menge = v.ue; if (!String(ue[0].text || '').trim() || /UE à 45 Min\./.test(ue[0].text)) ue[0].text = txt;
