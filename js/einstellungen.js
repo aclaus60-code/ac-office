@@ -23,7 +23,7 @@ AC.views.einstellungen = async (v) => {
     <div class="card"><h2>Outlook-Kalender</h2>
       <h3 style="margin:0 0 6px">Direkt über dein Microsoft-Konto – PC, Handy und Tablet</h3>
       <div id="msStat" class="small" style="margin-bottom:8px"></div>
-      <div class="grid g4"><div style="grid-column:span 2">${F.input('Anwendungs-ID (Client-ID aus Microsoft Entra)', 'microsoft.clientId', s.microsoft.clientId, { ph: 'z. B. 1a2b3c4d-…' })}</div>
+      <div class="grid g4"><div style="grid-column:span 2">${F.input('Anwendungs-ID (leer = Standard „AC Security Kalender“)', 'microsoft.clientId', s.microsoft.clientId, { ph: AC.MS.STANDARD_ID })}</div>
       <div class="f" style="align-self:end;grid-column:span 2"><div class="row"><button class="btn" id="msIn">Bei Microsoft anmelden</button><button class="btn light" id="msOut">Abmelden</button></div></div></div>
       <p class="small muted">Die Anmeldung gilt je Gerät (Handy, Tablet und PC je einmal). Sie funktioniert nur in der Web-Version von AC Office (https://…github.io/ac-office). Aus Sicherheitsgründen fragt Microsoft spätestens nach 24 Stunden kurz nach – ein Tipp auf „Anmelden“ reicht, meist ohne Passwort.</p>
       <h3 style="margin:14px 0 6px">Alternativ am PC: Kalenderdienst</h3><div id="olStat" class="small" style="margin-bottom:8px">Prüfe Kalenderdienst …</div>
@@ -72,10 +72,9 @@ AC.views.einstellungen = async (v) => {
     v.querySelector('#olTest').onclick = () => AC.OL.test();
     const msStat = () => { const el = v.querySelector('#msStat'); if (!el) return; const M = AC.MS;
       el.innerHTML = !M.moeglich() ? '<span class="muted">Hier nicht verfügbar – AC Office läuft als lokale Datei. Bitte die Web-Version nutzen.</span>'
-        : !s.microsoft.clientId ? '<span class="muted">Noch nicht eingerichtet – Anwendungs-ID eintragen, speichern, dann anmelden.</span>'
-        : M.bereit() && M.tok().clientId === s.microsoft.clientId ? `<b style="color:var(--gruen)">● Verbunden${M.konto() ? ' als ' + U.esc(M.konto()) : ''}</b> – Termine gehen direkt in deinen Outlook-Kalender.` : '<b>○ Auf diesem Gerät nicht angemeldet.</b>'; };
+        : M.bereit() && M.tok().clientId === ((s.microsoft.clientId || '').trim() || M.STANDARD_ID) ? `<b style="color:var(--gruen)">● Verbunden${M.konto() ? ' als ' + U.esc(M.konto()) : ''}</b> – Termine gehen direkt in deinen Outlook-Kalender.` : '<b>○ Auf diesem Gerät nicht angemeldet.</b>'; };
     msStat();
-    v.querySelector('#msIn').onclick = async () => { const id = (s.microsoft.clientId || '').trim();
+    v.querySelector('#msIn').onclick = async () => { const id = (s.microsoft.clientId || '').trim() || AC.MS.STANDARD_ID;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return AC.toast('Die Anwendungs-ID hat das Format 1a2b3c4d-1234-5678-9abc-1234567890ab.', true);
       if (AC.settings.microsoft.clientId !== id) { s.microsoft.clientId = id; AC.settings.microsoft = { clientId: id }; await AC.saveSettings(); }
       if (await AC.MS.anmelden()) { msStat(); AC.OL.test(); } };
