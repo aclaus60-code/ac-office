@@ -36,6 +36,8 @@ aside.side { background: var(--black); color: #ecece6; display: flex; flex-direc
 .side nav button { all: unset; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 6px; font-weight: 600; color: #dcdcd2; }
 .side nav button:hover { background: #2a2b26; }
 .side nav button.on { background: var(--olive); color: #fff; }
+.side nav button.sub { padding: 6px 12px 6px 30px; font-size: 13px; font-weight: 500; }
+.side nav button.sub .ic { font-size: 12px; }
 .side nav button .ic { width: 20px; text-align: center; opacity: .9; }
 .side .foot { margin-top: auto; padding: 12px 16px; font-size: 12px; color: #9fa08a; border-top: 1px solid #34352b; }
 .side .foot b { color: #dcdcd2; display: block; word-break: break-all; }

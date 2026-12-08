@@ -233,7 +233,8 @@ const PDF = AC.PDF = {
         didDrawCell: d => {
           if (d.section !== 'body' || d.column.index !== 1 || !d.cell._l) return;
           const p = positionen[d.row.index], fs = d.cell.styles.fontSize, lh = fs * 0.3528 * 1.25, w = d.cell.width - d.cell.padding('horizontal');
-          PDF.font(doc, fs, 'normal'); const nb = doc.splitTextToSize(PDF.clean(p.bez), w).length;
+          // auf Folgeseite fortgesetzte Zelle: nur noch Beschreibung (grau)
+          PDF.font(doc, fs, 'normal'); const nb = p && d.cell._l[0] === doc.splitTextToSize(PDF.clean(p.bez), w)[0] ? doc.splitTextToSize(PDF.clean(p.bez), w).length : 0;
           d.cell._l.forEach((l, i) => { PDF.font(doc, i < nb ? fs : fs - 0.5, i < nb ? 'bold' : 'normal', i < nb ? PDF.C.black : PDF.C.grau);
             doc.text(l, d.cell.x + d.cell.padding('left'), d.cell.y + d.cell.padding('top') + i * lh + lh * 0.78); }); } },
     });

@@ -2,10 +2,10 @@
    Es werden NUR Programmdateien zwischengespeichert – keine Kundendaten
    (die liegen ausschließlich im gewählten Datenordner auf dem Gerät).
    Strategie: erst aus dem Netz (immer die neueste Version), ohne Netz aus dem Speicher. */
-const CACHE = 'ac-office-2026-12-08d';
+const CACHE = 'ac-office-2026-12-08e';
 const FILES = ['./', 'AC-Office.html', 'css/app.css', 'manifest.webmanifest', 'favicon.png', 'icon-192.png', 'icon-512.png',
   'vendor/jspdf.umd.min.js', 'vendor/jspdf.plugin.autotable.min.js', 'vendor/qrcode.js', 'js/assets.js',
-  ...['core', 'pdf', 'kunden', 'rechnungen', 'mahnwesen', 'schutzkonzept', 'vorlagen', 'angebote', 'lehrgaenge', 'unterlagen', 'ausgaben', 'outlook', 'microsoft', 'termine', 'einstellungen', 'start', 'fragenbank-daten', 'unterricht', 'honorar', 'nachweise', 'schiessstand', 'lehrinhalte', 'lehrdauer'].map(n => `js/${n}.js`)];
+  ...['core', 'pdf', 'kunden', 'rechnungen', 'mahnwesen', 'schutzkonzept', 'vorlagen', 'angebote', 'lehrgaenge', 'unterlagen', 'ausgaben', 'outlook', 'microsoft', 'termine', 'einstellungen', 'start', 'fragenbank-daten', 'unterricht', 'honorar', 'nachweise', 'schiessstand', 'lehrinhalte', 'lehrdauer', 'xls', 'zeitabrechnung'].map(n => `js/${n}.js`)];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

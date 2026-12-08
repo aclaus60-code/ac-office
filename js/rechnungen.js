@@ -88,8 +88,9 @@ AC.views.rechnungen = async (v) => {
   await K.load();
   const all = await R.loadAll(), drafts = await R.loadDrafts();
   const jahre = [...new Set(all.map(r => r.datum.slice(0, 4)))].sort().reverse();
-  AC.head('Rechnungen', 'Ablage: Ordner „rechnungen“ (PDF + Daten) · Entwürfe in „rechnungen/entwuerfe“', `<button class="btn ghost" id="rNeu">+ Neue Rechnung</button>`);
+  AC.head('Rechnungen', 'Ablage: Ordner „rechnungen“ (PDF + Daten) · Entwürfe in „rechnungen/entwuerfe“', `<button class="btn ghost" id="rZeit">⏲ Zeitliche Abrechnung</button><button class="btn ghost" id="rNeu">+ Neue Rechnung</button>`);
   document.getElementById('rNeu').onclick = () => AC.go('rechnungEdit');
+  document.getElementById('rZeit').onclick = () => AC.go('zeitabrechnung');
   let fj = '', fs = '';
   v.innerHTML = `${drafts.length ? `<div class="card"><h2>Entwürfe</h2><div class="tw"><table class="t"><thead><tr><th>Entwurf</th><th>Kunde</th><th>Bezug</th><th class="num">Betrag</th><th></th></tr></thead><tbody>
     ${drafts.map(d => `<tr class="click" data-d="${d.id}"><td>${U.de(d.datum)}</td><td>${U.esc(K.name(K.get(d.kundeId)))}</td><td>${U.esc(d.bezug)}</td><td class="num">${U.eur(R.calc(d).brutto)}</td><td><span class="badge entwurf">Entwurf</span></td></tr>`).join('')}</tbody></table></div></div>` : ''}
