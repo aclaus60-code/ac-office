@@ -20,7 +20,7 @@ const MS = AC.MS = {
   /* Anwendungs-ID der App-Registrierung „AC Security Kalender“ (kein Geheimnis – bei Web-Apps öffentlich).
      Fest hinterlegt, damit jedes Gerät sie sofort hat – auch bevor der Datenordner synchronisiert ist. */
   STANDARD_ID: '61a90ad3-7b9b-40b5-bf0c-51f9b131cf86',
-  clientId: () => (((AC.settings && AC.settings.microsoft) || {}).clientId || '').trim() || MS.STANDARD_ID,
+  clientId: () => MS.STANDARD_ID,   // bewusst fest: keine Tippfehler, kein Warten auf die Synchronisation
   moeglich: () => location.protocol === 'https:' || location.hostname === 'localhost',
   redirect: () => location.origin + location.pathname,
   ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } },
