@@ -37,12 +37,13 @@ const NW = AC.NW = {
   },
   /* ---------- externe Sicherung ---------- */
   async extern() {
+    if (!('showDirectoryPicker' in window)) { AC.toast('Auf diesem Gerät kann der Browser keine Ordner-Sicherung anlegen. Bitte am Laptop sichern oder „✓ erledigt“ wählen.', true); return false; }
     try {
       const ziel = await window.showDirectoryPicker({ id: 'ac-extern', mode: 'readwrite' });
       if (await FS.root.resolve(ziel)) throw new Error('Der Ordner liegt innerhalb des Datenordners. Bitte den USB-Stick oder einen Ordner außerhalb wählen.');
       AC.toast('Externe Sicherung läuft …'); const st = new Date(), name = `AC-Office-Sicherung_${U.today()}_${U.pad(st.getHours(), 2)}${U.pad(st.getMinutes(), 2)}`;
       const n = await TE.kopieren(FS.root, await ziel.getDirectoryHandle(name, { create: true }));
-      AC.settings.externeSicherung = st.toISOString(); AC.settings.externeSicherungZiel = ziel.name; await AC.saveSettings();
+      await AC.sicherungMerken('externeSicherung', st.toISOString(), ziel.name);
       AC.toast(`Externe Sicherung fertig: ${n} Dateien in ${ziel.name}\\${name}`); return true;
     } catch (e) { if (e.name !== 'AbortError') AC.toast('Sicherung nicht möglich: ' + e.message, true); return false; }
   },
@@ -55,15 +56,15 @@ AC.DEFAULTS.externeSicherung = ''; AC.DEFAULTS.externeSicherungZiel = ''; AC.DEF
   (await NW.load()).filter(n => n.gueltigBis && U.days(heute, n.gueltigBis) <= NW.VORLAUF).forEach(n => out.push({ datum: n.gueltigBis,
     titel: `${U.days(heute, n.gueltigBis) < 0 ? 'Abgelaufen' : 'Läuft ab'}: ${n.bez}`, quelle: `Nachweis${n.aussteller ? ' · ' + n.aussteller : ''} – rechtzeitig erneuern`, go: ['nachweise'],
     cal: { uid: 'nw-' + n.id, datum: n.gueltigBis, titel: `Nachweis läuft ab: ${n.bez}`, text: 'Erneuerung planen', frei: true } }));
-  const ex = AC.settings.externeSicherung, iv = U.num(AC.settings.externIntervall) || 30;
-  if (!ex || U.days(ex.slice(0, 10), heute) >= iv) out.push({ datum: ex ? U.addDays(ex.slice(0, 10), iv) : heute, titel: 'Externe Sicherung (USB-Stick) durchführen', quelle: ex ? `letzte externe Sicherung ${U.de(ex.slice(0, 10))}` : 'noch keine externe Sicherung', go: ['nachweise'] });
+  const ex = AC.tagVon(AC.settings.externeSicherung), iv = U.num(AC.settings.externIntervall) || 30;
+  if (!ex || U.days(ex, heute) >= iv) out.push({ datum: ex ? U.addDays(ex, iv) : heute, titel: 'Externe Sicherung (USB-Stick) durchführen', quelle: ex ? `letzte externe Sicherung ${U.de(ex)}` : 'noch keine externe Sicherung', sicherung: 'externeSicherung' });
   TE._last = out.sort((a, b) => a.datum.localeCompare(b.datum)); return TE._last; }; })();
 
 AC.views.nachweise = async (v) => {
   let items = await NW.load(); const s = AC.settings;
   const draw = () => {
     AC.head('Nachweise & Sicherung', 'Eigene Qualifikationen mit Ablaufdatum · externe Sicherung · Ablage: Ordner „nachweise“', '<button class="btn light" id="nNeu">+ Nachweis</button>');
-    const ex = s.externeSicherung, iv = U.num(s.externIntervall) || 30, faellig = !ex || U.days(ex.slice(0, 10), U.today()) >= iv;
+    const ex = s.externeSicherung, iv = U.num(s.externIntervall) || 30, faellig = !ex || U.days(AC.tagVon(ex), U.today()) >= iv;
     v.innerHTML = `<div class="card"><h2>Meine Nachweise</h2>${items.length ? `<div class="tw"><table class="t"><thead><tr><th>Bezeichnung</th><th>Aussteller</th><th>ausgestellt</th><th>Status</th><th>Datei</th><th></th></tr></thead><tbody>
       ${items.map(n => { const st = NW.status(n); return `<tr class="click" data-n="${n.id}"><td><b>${U.esc(n.bez)}</b>${n.notiz ? `<div class="small muted">${U.esc(n.notiz)}</div>` : ''}</td><td>${U.esc(n.aussteller || '')}</td><td>${U.de(n.datum)}</td>
         <td><span class="badge ${st.c}">${U.esc(st.t)}</span></td><td>${n.datei ? `<button class="btn sm light" data-open="${U.esc(n.datei)}">Öffnen</button>` : ''}</td><td><button class="x" data-del="${n.id}">✕</button></td></tr>`; }).join('')}</tbody></table></div>`

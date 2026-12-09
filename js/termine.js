@@ -153,14 +153,14 @@ const TE = AC.TE = {
       .forEach(s => out.push({ datum: s.naechstePruefung, titel: `Schutzkonzept überprüfen: ${s.objekt}`, quelle: `${s.id} · ${K.name(s.kunde)}`, go: ['schutzkonzept', s.id], cal: { uid: 'sk-' + s.id, datum: s.naechstePruefung, titel: `Schutzkonzept überprüfen: ${s.objekt}`, text: K.name(s.kunde), frei: true } }));
     const m = AC.settings.mahnung, y = new Date().getFullYear(), next = [`${y}-01-01`, `${y}-07-01`, `${y + 1}-01-01`].find(x => x > m.basiszinsAb);
     if (next && next <= U.addDays(heute, 14)) out.push({ datum: next, titel: 'Basiszinssatz aktualisieren (Deutsche Bundesbank)', quelle: 'Einstellungen → Mahnwesen', go: ['einstellungen'] });
-    const ls = AC.settings.letzteSicherung, iv = AC.settings.sicherungIntervall || 7;
-    if (!ls || U.days(ls.slice(0, 10), heute) >= iv) out.push({ datum: ls ? U.addDays(ls.slice(0, 10), iv) : heute, titel: 'Datensicherung durchführen', quelle: ls ? `letzte Sicherung ${U.de(ls.slice(0, 10))}` : 'noch keine Sicherung', sicherung: true });
+    const ls = AC.tagVon(AC.settings.letzteSicherung), iv = U.num(AC.settings.sicherungIntervall) || 7;
+    if (!ls || U.days(ls, heute) >= iv) out.push({ datum: ls ? U.addDays(ls, iv) : heute, titel: 'Datensicherung durchführen', quelle: ls ? `letzte Sicherung ${U.de(ls)}` : 'noch keine Sicherung', sicherung: 'letzteSicherung' });
     TE._last = out.sort((a, b) => a.datum.localeCompare(b.datum)); return TE._last;
   },
   zeile(t) {
     const d = U.days(U.today(), t.datum), farbe = d < 0 ? 'var(--rot)' : d === 0 ? 'var(--gelb)' : 'var(--black)', i = (TE._last || []).indexOf(t);
     return `<div class="due"><div class="d" style="color:${farbe}">${d === 0 ? 'heute' : U.de(t.datum)}${t.zeit ? `<div class="small" style="color:var(--grau)">${U.esc(t.zeit)}</div>` : ''}</div><div style="flex:1;min-width:0"><b>${U.esc(t.titel)}</b>${t.notiz ? `<div class="small">${U.esc(t.notiz)}</div>` : ''}<div class="src">${U.esc(t.quelle || '')}</div></div>
-      ${t.cal && i >= 0 ? `<button class="btn sm light" data-cal="${i}" title="${t.outlook ? 'In Outlook aktualisieren' : 'In Outlook-Kalender eintragen'}">📅 ${t.outlook ? 'aktualisieren' : 'Outlook'}</button>` : ''}${t.go ? `<button class="btn sm light" data-go2='${U.esc(JSON.stringify(t.go))}'>öffnen</button>` : ''}${t.sicherung ? '<button class="btn sm" data-backup="1">Jetzt sichern</button>' : ''}${t.eigen ? `<button class="btn sm light" data-wedit="${t.id}">bearbeiten</button><button class="btn sm light" data-done="${t.id}">erledigt</button>` : ''}</div>`;
+      ${t.cal && i >= 0 ? `<button class="btn sm light" data-cal="${i}" title="${t.outlook ? 'In Outlook aktualisieren' : 'In Outlook-Kalender eintragen'}">📅 ${t.outlook ? 'aktualisieren' : 'Outlook'}</button>` : ''}${t.go ? `<button class="btn sm light" data-go2='${U.esc(JSON.stringify(t.go))}'>öffnen</button>` : ''}${t.sicherung ? `<button class="btn sm" data-backup="${t.sicherung}">Jetzt sichern</button><button class="btn sm light" data-bdone="${t.sicherung}" title="Sicherung wurde anderweitig erledigt">✓ erledigt</button>` : ''}${t.eigen ? `<button class="btn sm light" data-wedit="${t.id}">bearbeiten</button><button class="btn sm light" data-done="${t.id}">erledigt</button>` : ''}</div>`;
   },
   /* Dialog: neue / bestehende Wiedervorlage oder eigener Termin */
   async dialog(w) {
@@ -185,7 +185,10 @@ const TE = AC.TE = {
   },
   bind(v, reload) {
     v.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => AC.go(...JSON.parse(b.dataset.go2)));
-    v.querySelectorAll('[data-backup]').forEach(b => b.onclick = async () => { if (await TE.sichern()) reload(); });
+    v.querySelectorAll('[data-backup]').forEach(b => b.onclick = async () => { const ok = b.dataset.backup === 'externeSicherung' ? await AC.NW.extern() : await TE.sichern(); if (ok) reload(); });
+    v.querySelectorAll('[data-bdone]').forEach(b => b.onclick = async () => { const k = b.dataset.bdone, ext = k === 'externeSicherung';
+      if (!await AC.confirm('Sicherung als erledigt markieren?', `Nur wählen, wenn du die ${ext ? 'externe Sicherung (USB-Stick)' : 'Datensicherung'} auf anderem Weg gemacht hast (z. B. am Laptop oder per Hand kopiert). Die Erinnerung kommt dann erst nach Ablauf des Intervalls wieder.`, 'Als erledigt markieren')) return;
+      await AC.sicherungMerken(k, new Date().toISOString(), 'manuell vermerkt'); AC.toast('Sicherung als erledigt vermerkt'); reload(); });
     v.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { const it = await TE.eigene(); const w = it.find(x => x.id === b.dataset.done); w.erledigt = true; w.erledigtAm = U.today(); await TE.speichern(it);
       const direkt = await AC.OL.nutzen();
       if (w.outlook && await AC.confirm(direkt ? 'Auch aus Outlook löschen?' : 'Auch in Outlook als erledigt markieren?', direkt ? `„${U.esc(w.titel)}“ steht in deinem Outlook-Kalender. Soll der Eintrag dort gelöscht werden?` : `„${U.esc(w.titel)}“ steht in deinem Outlook-Kalender. Soll eine Datei erstellt werden, die den Eintrag dort als „ERLEDIGT“ und frei markiert?`, direkt ? 'Aus Outlook löschen' : 'In Outlook markieren')) await AC.ICS.senden(AC.ICS.eigen(w), 'erledigt');
@@ -210,10 +213,11 @@ const TE = AC.TE = {
     if (await FS.root.resolve(ziel)) throw new Error('Der Sicherungsordner liegt innerhalb des Datenordners. Bitte einen Ordner außerhalb wählen, z. B. auf einem USB-Stick.');
     const st = new Date(), name = `AC-Office-Sicherung_${U.today()}_${U.pad(st.getHours(), 2)}${U.pad(st.getMinutes(), 2)}`;
     const n = await TE.kopieren(FS.root, await ziel.getDirectoryHandle(name, { create: true }));
-    AC.settings.letzteSicherung = st.toISOString(); AC.settings.sicherungZiel = ziel.name; await AC.saveSettings();
+    await AC.sicherungMerken('letzteSicherung', st.toISOString(), ziel.name);
     return { n, name };
   },
   async sichern(neu) {
+    if (!('showDirectoryPicker' in window)) { AC.toast('Auf diesem Gerät kann der Browser keine Ordner-Sicherung anlegen. Bitte am Laptop sichern oder „✓ erledigt“ wählen.', true); return false; }
     try { const z = await TE.ziel(neu); AC.toast('Sicherung läuft …'); const r = await TE.sichernNach(z); AC.toast(`Sicherung fertig: ${r.n} Dateien in ${z.name}\\${r.name}`); return true; }
     catch (e) { if (e.name !== 'AbortError') AC.toast('Sicherung nicht möglich: ' + e.message, true); return false; }
   },

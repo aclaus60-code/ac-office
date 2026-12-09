@@ -154,12 +154,33 @@ AC.DEFAULTS = {
   },
 };
 AC.settings = U.clone(AC.DEFAULTS);
+/* Sicherungs-Zeitpunkte: werden zusätzlich in „sicherung.json“ und im Gerät gemerkt und beim Laden/Speichern
+   immer auf den neuesten Stand gebracht – so kann ein anderes Gerät (FolderSync) sie nicht mehr mit einem alten Stand überschreiben. */
+AC.SICHERUNG = { letzteSicherung: 'sicherungZiel', externeSicherung: 'externeSicherungZiel' };
+AC.tagVon = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso).slice(0, 10) : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+AC._sicherLokal = () => { try { return JSON.parse(localStorage.getItem('ac-office-sicherung') || '{}'); } catch (e) { return {}; } };
+AC._sicherAbgleich = async (...quellen) => {
+  const sj = await FS.readJSON('sicherung.json'), alle = [...quellen, sj, AC._sicherLokal()].filter(Boolean);
+  Object.entries(AC.SICHERUNG).forEach(([k, z]) => { const best = alle.filter(q => q[k]).sort((a, b) => String(a[k]).localeCompare(String(b[k]))).pop();
+    if (best && String(best[k]) > String(AC.settings[k] || '')) { AC.settings[k] = best[k]; if (best[z]) AC.settings[z] = best[z]; } });
+};
+AC.sicherungMerken = async (k, iso, ziel) => {
+  AC.settings[k] = iso; if (ziel !== undefined) AC.settings[AC.SICHERUNG[k]] = ziel;
+  const sj = (await FS.readJSON('sicherung.json')) || {}; sj[k] = iso; if (ziel !== undefined) sj[AC.SICHERUNG[k]] = ziel;
+  await FS.writeJSON('sicherung.json', sj);
+  try { const l = AC._sicherLokal(); l[k] = iso; if (ziel !== undefined) l[AC.SICHERUNG[k]] = ziel; localStorage.setItem('ac-office-sicherung', JSON.stringify(l)); } catch (e) {}
+  await AC.saveSettings();
+};
 AC.loadSettings = async () => {
   const s = await FS.readJSON('einstellungen.json');
   AC.settings = AC.merge(U.clone(AC.DEFAULTS), s || {});
+  try { await AC._sicherAbgleich(); } catch (e) {}
   if (!s) await AC.saveSettings();
 };
-AC.saveSettings = () => FS.writeJSON('einstellungen.json', AC.settings);
+AC.saveSettings = async () => {
+  try { await AC._sicherAbgleich(await FS.readJSON('einstellungen.json')); } catch (e) {}
+  return FS.writeJSON('einstellungen.json', AC.settings);
+};
 /* nächste fortlaufende Nummer je Jahr, z. B. AC.nextNr('angebot', 'AN', 4) → AN-2026-0001 */
 /* ZIP-Archiv ohne Zusatzbibliothek (Methode „stored“, UTF-8-Dateinamen) – für das Steuerpaket */
 AC.ZIP = {
