@@ -12,7 +12,9 @@ AC.views.einstellungen = async (v) => {
       ${F.input('Name', 'absender.name', s.absender.name)}${F.input('Firma', 'absender.firma', s.absender.firma, { span: 2 })}${F.input('Web', 'absender.web', s.absender.web)}
       ${F.input('Positionsbezeichnung', 'absender.titel', s.absender.titel, { span: 2 })}${F.input('Qualifikation', 'absender.quali', s.absender.quali, { span: 2 })}
       ${F.input('Straße', 'absender.strasse', s.absender.strasse, { span: 2 })}${F.input('PLZ', 'absender.plz', s.absender.plz)}${F.input('Ort', 'absender.ort', s.absender.ort)}
-      ${F.input('Telefon', 'absender.tel', s.absender.tel)}${F.input('Mobil', 'absender.mobil', s.absender.mobil)}${F.input('E-Mail', 'absender.mail', s.absender.mail, { span: 2 })}</div></div>
+      ${F.input('Telefon', 'absender.tel', s.absender.tel)}${F.input('Mobil', 'absender.mobil', s.absender.mobil)}${F.input('E-Mail', 'absender.mail', s.absender.mail, { span: 2 })}</div>
+      <p class="small muted">Neue Rechnungen, Angebote und andere PDFs aus AC Office verwenden diese Angaben sofort. Nach einer Adressänderung fragt die App beim Speichern, ob auch die Word-, Excel- und PowerPoint-Vorlagen angepasst werden sollen.</p>
+      <button class="btn light" id="adrVorl">Adresse in Vorlagen übernehmen …</button></div>
     <div class="card"><h2>Steuer</h2>
       ${!s.steuer.steuernummer && !s.steuer.ustid ? '<p class="hint">Pflichtangabe auf jeder Rechnung: Steuernummer oder USt-IdNr. (§ 14 Abs. 4 Satz 1 Nr. 2 UStG). Ohne Eintrag lässt die App keine Rechnung erstellen.</p>' : ''}
       <div class="grid g4">${F.input('Steuernummer', 'steuer.steuernummer', s.steuer.steuernummer, { ph: 'z. B. 119/5xxx/xxxx' })}${F.input('USt-IdNr. (falls vorhanden)', 'steuer.ustid', s.steuer.ustid)}
@@ -69,6 +71,7 @@ AC.views.einstellungen = async (v) => {
     F.bind(v, s, (p, val) => { if (p === 'steuer.kleinunternehmer') s.steuer.kleinunternehmer = val === 'true'; });
     v.querySelectorAll('[data-kdel]').forEach(b => b.onclick = () => { s.katalog.splice(+b.dataset.kdel, 1); draw(); });
     v.querySelector('#kAdd').onclick = () => { s.katalog.push({ gruppe: 'Sonstiges', bez: '', text: '', einheit: 'Stk.', preis: 0 }); draw(); };
+    v.querySelector('#adrVorl').onclick = async () => { if (!ADR.gleich(ADR.nur(s.absender), ADR.nur(AC.settings.absender))) return document.getElementById('stSave').click(); await ADR.knopf(); s.vorlagenAdresse = AC.settings.vorlagenAdresse; s.vorlagenAdresseAlt = AC.settings.vorlagenAdresseAlt; };
     v.querySelector('#olTest').onclick = () => AC.OL.test();
     const msStat = () => { const el = v.querySelector('#msStat'); if (!el) return; const M = AC.MS;
       el.innerHTML = !M.moeglich() ? '<span class="muted">Hier nicht verfügbar – AC Office läuft als lokale Datei. Bitte die Web-Version nutzen.</span>'
@@ -86,6 +89,7 @@ AC.views.einstellungen = async (v) => {
   document.getElementById('stSave').onclick = async () => {
     ['nummern.rechnung', 'nummern.kunde', 'zahlungsziel', 'steuer.ustSatz', 'mahnung.basiszins', 'angebotGueltig', 'sicherungIntervall'].forEach(p => U.set(s, p, U.num(U.get(s, p))));
     s.mahnung.stufen.forEach(m => { m.frist = U.num(m.frist); m.gebuehr = U.num(m.gebuehr); }); s.katalog.forEach(x => x.preis = U.num(x.preis));
-    AC.settings = s; await AC.saveSettings(); AC.toast('Einstellungen gespeichert'); AC.go('einstellungen');
+    const vorher = U.clone(AC.settings.absender);
+    AC.settings = s; await AC.saveSettings(); AC.toast('Einstellungen gespeichert'); await ADR.nachSpeichern(vorher); AC.go('einstellungen');
   };
 };
