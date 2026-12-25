@@ -20,7 +20,7 @@ const PDF = AC.PDF = {
     const ctx = { doc, kind, W, H, left: kind === 'letter' ? 25 : 18, right: kind === 'letter' ? 20 : 18, top: 20, y: 40,
       bottom: H - (kind === 'letter' ? 27 : 16), title: o.title || '', footer: o.footer || '' };
     ctx.w = W - ctx.left - ctx.right;
-    doc.setProperties({ title: o.title || 'AC Security', author: AC.settings.absender.name, creator: 'AC Office', subject: o.title || '' });
+    doc.setProperties({ title: o.title || 'Claus Security', author: AC.settings.absender.name, creator: 'AC Office', subject: o.title || '' });
     return ctx;
   },
   /* Skalierung: 1 = Normalgröße. PDF.fit() verkleinert Schrift und Abstände schrittweise, bis alles auf eine Seite passt */
@@ -55,8 +55,9 @@ const PDF = AC.PDF = {
     const { doc, W } = ctx, a = AC.settings.absender, h = 11;
     PDF.grad(doc, 0, 0, W, h);
     PDF.font(doc, 11, 'bold', PDF.C.white); doc.text(PDF.clean(a.name), ctx.left, 7.3);
-    PDF.font(doc, 9.5, 'normal', PDF.C.white); doc.text(PDF.clean(a.firma), W - 27, 7.1, { align: 'right' });
-    doc.addImage(ACA.img.wappen, 'PNG', W - 23, 1.4, 7.8, 8.2, 'wappen', 'FAST');
+    const [sw, sh] = ACA.size.wappen, wh = 8.2, wb = wh * sw / sh;
+    PDF.font(doc, 9.5, 'normal', PDF.C.white); doc.text(PDF.clean(a.firma), W - 12 - wb, 7.1, { align: 'right' });
+    doc.addImage(ACA.img.wappen, 'PNG', W - 9 - wb, 1.4, wb, wh, 'wappen', 'FAST');
   },
   /* Fußzeile: Briefe mit Geschäftsangaben, sonst Copyright + Seitenzahl */
   footer(ctx, i, n) {

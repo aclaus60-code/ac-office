@@ -109,10 +109,10 @@ const FS = AC.FS = {
 /* ---------- 3. EINSTELLUNGEN ---------- */
 AC.DEFAULTS = {
   version: 1,
-  kontakt: { tel: 'tel', betreff: 'AC Security Consulting & Training' },
+  kontakt: { tel: 'tel', betreff: 'Claus Security – Consulting & Training' },
   outlook: { modus: 'auto' },
   /* persönliche Angaben stehen nur in einstellungen.json im Datenordner (nicht im Programmcode) */
-  absender: { name: '', firma: 'AC Security Consulting & Training', titel: 'Inhaber · Dozent & Sicherheitsberater', quali: '',
+  absender: { name: '', firma: 'Claus Security – Consulting & Training', titel: 'Inhaber · Dozent & Sicherheitsberater', quali: '',
     strasse: '', plz: '', ort: '', tel: '', mobil: '', mail: '', web: '' },
   steuer: { steuernummer: '', ustid: '', kleinunternehmer: true, ustSatz: 19 },
   bank: { name: '', iban: '', bic: '', paypal: '' },
@@ -175,6 +175,12 @@ AC.loadSettings = async () => {
   const s = await FS.readJSON('einstellungen.json');
   AC.settings = AC.merge(U.clone(AC.DEFAULTS), s || {});
   try { await AC._sicherAbgleich(); } catch (e) {}
+  /* Umstellung 25.12.2026: alter Firmenname „AC Security …“ → „Claus Security – Consulting & Training“ */
+  const alt = /AC[ -]Security( Consulting (&|und) Training)?/gi, neu = AC.DEFAULTS.absender.firma;
+  if (s && [AC.settings.absender.firma, AC.settings.kontakt.betreff].some(x => /AC[ -]Security/i.test(x || ''))) {
+    AC.settings.absender.firma = neu; AC.settings.kontakt.betreff = (AC.settings.kontakt.betreff || '').replace(alt, neu) || neu;
+    await AC.saveSettings();
+  }
   if (!s) await AC.saveSettings();
 };
 AC.saveSettings = async () => {

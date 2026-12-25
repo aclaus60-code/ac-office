@@ -45,7 +45,7 @@ AC.ICS = {
     if (e.ort) L.push(`LOCATION:${I.esc(e.ort)}`);
     if (e.teams && !e.abgesagt) L.push(`X-MICROSOFT-SKYPETEAMSMEETINGURL:${e.teams}`);
     if (e.abgesagt) L.push('STATUS:CANCELLED', 'TRANSP:TRANSPARENT', 'X-MICROSOFT-CDO-BUSYSTATUS:FREE');
-    else if (!e.knapp) { L.push('CATEGORIES:AC Security', `TRANSP:${e.frei ? 'TRANSPARENT' : 'OPAQUE'}`, `X-MICROSOFT-CDO-BUSYSTATUS:${e.frei ? 'FREE' : 'BUSY'}`);
+    else if (!e.knapp) { L.push('CATEGORIES:Claus Security', `TRANSP:${e.frei ? 'TRANSPARENT' : 'OPAQUE'}`, `X-MICROSOFT-CDO-BUSYSTATUS:${e.frei ? 'FREE' : 'BUSY'}`);
       if (e.erinnerung) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${I.esc(e.titel)}`, `TRIGGER:-PT${e.erinnerung}M`, 'END:VALARM'); }
     if (!e.abgesagt) (e._att || []).forEach(a => L.push(`ATTACH;FMTTYPE=${a.type};ENCODING=BASE64;VALUE=BINARY;X-FILENAME="${I.pesc(a.name)}":${a.b64}`));
     L.push('END:VEVENT'); return L;
@@ -53,7 +53,7 @@ AC.ICS = {
   /* Anlagen aus dem Datenordner einlesen (nur wenn vorhanden) */
   async anhaengen(e) { e._att = []; for (const a of e.anlagen || []) { try { const f = await FS.file(a.pfad); e._att.push({ name: a.name, type: AC.ICS.MIME[UL.ext(a.name)] || 'application/octet-stream', b64: AC.ICS.b64(new Uint8Array(await f.arrayBuffer())) }); } catch (x) { AC.toast(`Anlage nicht gefunden: ${a.name}`, true); } } return e; },
   build(events) {
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AC Security Consulting & Training//AC Office//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...AC.ICS.TZ];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Claus Security Consulting & Training//AC Office//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...AC.ICS.TZ];
     events.forEach(e => L.push(...AC.ICS.event(e))); L.push('END:VCALENDAR');
     return L.map(l => AC.ICS.fold(l)).join('\r\n') + '\r\n'; },
   /* Datei ausgeben: Edge lädt sie herunter, „Öffnen“ übergibt sie an Outlook */

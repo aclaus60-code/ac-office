@@ -3,7 +3,7 @@
    ===================================================================== */
 'use strict';
 AC.views.connect = async (v) => {
-  AC.head('Willkommen bei AC Office', 'Büro-App für AC Security Consulting & Training');
+  AC.head('Willkommen bei AC Office', 'Büro-App für Claus Security – Consulting & Training');
   const ok = FS.supported(), st = ok ? await FS.restore() : 'none';
   if (st === 'ok') return AC.boot();
   v.innerHTML = `<div class="welcome card"><img src="${ACA.img.logoWhite}" alt=""><h2 style="margin-top:14px">Datenordner verbinden</h2>

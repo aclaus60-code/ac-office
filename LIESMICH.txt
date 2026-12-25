@@ -1,4 +1,4 @@
-AC OFFICE – Büro-App für AC Security Consulting & Training
+AC OFFICE – Büro-App für Claus Security – Consulting & Training
 =========================================================
 
 STARTEN
@@ -194,7 +194,7 @@ vendor\             jsPDF, jsPDF-AutoTable, qrcode-generator (MIT-Lizenz)
 fonts\              Lizenztexte der Schriften Carlito und Saira (SIL OFL)
 
 Hinweis: Die App ersetzt keine Steuer- oder Rechtsberatung.
-© 2026 AC Security Consulting & Training · Andreas Claus
+© 2026 Claus Security – Consulting & Training · Andreas Claus
 
 ERWEITERUNGEN (Stand 26.11.2026)
 --------------------------------
