@@ -214,6 +214,16 @@ ERWEITERUNGEN (Stand 26.11.2026)
   anlegen“.
 Alle Vorgaben vor Verwendung auf Aktualität prüfen.
 
+ADRESSE ÄNDERN (Stand 23.12.2026)
+---------------------------------
+Einstellungen → Absender: neue Anschrift eintragen → Speichern. Neue PDFs der App
+nutzen sie sofort. Danach bietet die App an, sie in alle Word-, Excel-, PowerPoint-,
+HTML- und Kontaktkarten-Vorlagen unter schulungsunterlagen zu übernehmen und den
+Kontakt-QR-Code neu zu erstellen. Originale: sicherung_adresse\<Zeitpunkt>.
+„Adresse in Vorlagen übernehmen …“ macht das auch für andere Ordner.
+Fertige PDFs (z. B. Visitenkarten) und QR-Codes in PowerPoint-Folien bitte selbst
+erneuern. Bereits erstellte Rechnungen und Angebote bleiben unverändert.
+
 HANDY & TABLET (Android, Google Chrome ab Version 132)
 ------------------------------------------------------
 Die App passt sich automatisch an: Menü über ☰ oben links, große Tippflächen,
