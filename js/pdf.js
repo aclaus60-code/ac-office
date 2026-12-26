@@ -45,10 +45,14 @@ const PDF = AC.PDF = {
     const { doc, W } = ctx, a = AC.settings.absender, h = 32;
     PDF.grad(doc, 0, 0, W, h);
     const x = ctx.kind === 'letter' ? 25 : 18;
-    PDF.font(doc, 20, 'bold', PDF.C.white); doc.text(PDF.clean(a.name), x, 12);
-    PDF.font(doc, 13, 'bold', PDF.C.white); doc.text(PDF.clean(a.firma), x, 19.5);
-    PDF.font(doc, 9.5, 'normal', [226, 226, 212]); doc.text(PDF.clean([a.titel, a.quali].filter(Boolean).join('  ·  ')), x, 25.5);
     const [lw, lh] = ACA.size.logoBand, hh = 26, ww = hh * lw / lh;
+    // Unterzeile: passt „Titel · Qualifikation“ nicht neben das Logo, kommt die Qualifikation eine Zeile tiefer
+    PDF.font(doc, 9.5, 'normal'); const sub = PDF.clean([a.titel, a.quali].filter(Boolean).join('  ·  '));
+    const zwei = a.titel && a.quali && doc.getTextWidth(sub) > W - 15 - ww - 4 - x, o = zwei ? -1.2 : 0;
+    PDF.font(doc, 20, 'bold', PDF.C.white); doc.text(PDF.clean(a.name), x, 12 + o);
+    PDF.font(doc, 13, 'bold', PDF.C.white); doc.text(PDF.clean(a.firma), x, 19.5 + o);
+    PDF.font(doc, 9.5, 'normal', [226, 226, 212]);
+    if (zwei) { doc.text(PDF.clean(a.titel), x, 24.6); doc.text(PDF.clean(a.quali), x, 28.9); } else doc.text(sub, x, 25.5);
     doc.addImage(ACA.img.logoBand, 'PNG', W - 15 - ww, 3, ww, hh, 'logoBand', 'FAST');
   },
   bandNext(ctx) {
